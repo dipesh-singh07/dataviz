@@ -99,6 +99,36 @@ describe('buildHistogramOption', () => {
     expect(option.xAxis).toMatchObject({ type: 'value', min: 0, max: 20, interval: 10 });
   });
 
+  it('draws buckets of different sizes on a log 2 x axis, with the range of core rangeLog', () => {
+    // A sparse native histogram: each bucket is 2 times the bucket below it, and the bucket 3 to 6 has no cell.
+    const cells = toDataFrame({
+      meta: { type: DataFrameType.HeatmapCells },
+      fields: [
+        { name: 'xMax', type: FieldType.time, values: [1, 1, 2, 2] },
+        { name: 'yMin', type: FieldType.number, values: [0.75, 1.5, 0.75, 6] },
+        { name: 'yMax', type: FieldType.number, values: [1.5, 3, 1.5, 12] },
+        { name: 'count', type: FieldType.number, values: [1, 2, 3, 4] },
+      ],
+    });
+    const option = buildHistogramOption({
+      model: buildHistogramModel([cells], {}, theme)!,
+      theme,
+      options: { legend } as unknown as PanelOptions,
+      fieldConfig: noOverrides,
+      isGrafanaLegend: true,
+      plotWidth: 400,
+    });
+    // The min rounds down and the max rounds up to a power of 2. No `interval`: ECharts puts ticks on the powers.
+    expect(option.xAxis).toMatchObject({ type: 'log', logBase: 2, min: 0.5, max: 16 });
+    expect(option.xAxis).not.toHaveProperty('interval');
+    expect(rowsOf(option.series as CustomSeriesOption[])[0]).toEqual([
+      [0.75, 1.5, 0, 4, 4],
+      [1.5, 3, 0, 2, 2],
+      [3, 6, 0, 0, 0],
+      [6, 12, 0, 4, 4],
+    ]);
+  });
+
   describe('the field min and max, as core prepConfig', () => {
     const limited = (config: { min?: number; max?: number }) =>
       toDataFrame({ fields: [{ name: 'A', type: FieldType.number, values: [1, 2, 11, 25], config }] });

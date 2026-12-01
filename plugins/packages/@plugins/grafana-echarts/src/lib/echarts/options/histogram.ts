@@ -33,6 +33,7 @@ import { getHiddenSeriesNames } from 'lib/grafana/fields/seriesConfig';
 import { type PanelOptions } from 'types';
 
 // The core Histogram panel draws each bucket as a bar from its lower to its upper bound, on a linear x axis.
+// When the first two buckets have different sizes, the x axis is a log axis with base 2 (`getLogXRange`).
 // Buckets with names (heatmap-rows `le` buckets) go on an ordinal x axis: bucket `i` is from position `i` to
 // `i + 1`, and the tick at position `i` has the name of the lower bound of bucket `i`.
 // Core source: https://github.com/grafana/grafana/blob/main/public/app/plugins/panel/histogram/Histogram.tsx
@@ -113,7 +114,12 @@ export function buildHistogramOption(input: HistogramOptionInput): EChartCartesi
     // The last x label is on the right edge of the plot. `containLabel` does not keep space for its right half.
     grid: getCartesianGrid(isGrafanaLegend ? undefined : options.legend, { right: X_LABEL_OVERHANG }),
     xAxis: mergeAxisStyle<XAXisOption>(
-      { type: 'value', ...range, ...getXTickInterval(model, bounds, input.plotWidth) },
+      {
+        // https://echarts.apache.org/en/option.html#xAxis.logBase
+        ...(getLogXRange(bounds) ? { type: 'log' as const, logBase: 2 } : { type: 'value' as const }),
+        ...range,
+        ...getXTickInterval(model, bounds, input.plotWidth),
+      },
       axisStyle,
       {
         zlevel: options.zLevel?.axis,
@@ -318,6 +324,10 @@ function getXAxisRange(model: HistogramModel, bounds: BucketBounds): { min?: num
   if (!values.length) {
     return {};
   }
+  const logRange = getLogXRange(bounds);
+  if (logRange) {
+    return logRange;
+  }
   // A loop, not `Math.min(...values)`: a spread of many buckets can exceed the call stack.
   const min = values.reduce((a, b) => Math.min(a, b));
   const max = values.reduce((a, b) => Math.max(a, b));
@@ -333,6 +343,28 @@ function getXAxisRange(model: HistogramModel, bounds: BucketBounds): { min?: num
     min: Number.isFinite(fieldMin) ? round(Math.ceil(fieldMin! / size) * size) : min,
     max: Number.isFinite(fieldMax) ? toMax(fieldMax!) : max,
   };
+}
+
+/**
+ * The x range of a log axis with base 2, or `undefined` for a linear axis. As core `prepConfig`, the axis is a log
+ * axis when the first two buckets have different sizes (`useLogScale`), as the exponential buckets of a Prometheus
+ * native histogram. The range is `uPlot.rangeLog(min, max * bucketFactor, 2, true)` of the lower bounds: the min
+ * rounds down and the max rounds up to a power of 2. Core does not read the field min and max on a log axis.
+ * https://github.com/grafana/grafana/blob/main/public/app/plugins/panel/histogram/Histogram.tsx
+ */
+function getLogXRange({ mins, maxs, ordinal }: BucketBounds): { min: number; max: number } | undefined {
+  if (ordinal || mins.length < 2) {
+    return undefined;
+  }
+  const size = round(maxs[0] - mins[0]);
+  const size1 = round(maxs[1] - mins[1]);
+  const min = mins.reduce((a, b) => Math.min(a, b));
+  const max = mins.reduce((a, b) => Math.max(a, b)) * (size1 / size);
+  // shortcut: a lower bound of 0 or less has no log, so the axis stays linear; upgrade when a symlog axis is necessary.
+  if (size === size1 || !(size > 0 && size1 > 0 && min > 0 && Number.isFinite(max))) {
+    return undefined;
+  }
+  return { min: 2 ** Math.floor(Math.log2(min)), max: 2 ** Math.ceil(Math.log2(max)) };
 }
 
 /** The size of the buckets of a number axis when all buckets have one size that is more than 0. */
