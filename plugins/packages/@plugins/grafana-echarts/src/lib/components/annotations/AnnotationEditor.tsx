@@ -16,6 +16,7 @@ import { cursorTransform } from 'lib/components/tooltip/placement';
 import { formatDraftTime, toAnnotationEvent } from 'lib/grafana/annotationDraft';
 import React, { useContext, useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
 import { type PlacedAnnotationDraft } from '../hooks/useAnnotationGestures';
+import { AnnotationFormHostContext } from './annotationFormHostContext';
 import { AnnotationTagsContext } from './annotationTagsContext';
 import { AnnotationTagsSelect } from './AnnotationTagsSelect';
 
@@ -37,6 +38,9 @@ export const ANNOTATION_EDITOR_ATTR = 'data-echarts-annotation-editor';
  * Differences from core: core `TagFilter` is not exported. With a tag search in `AnnotationTagsContext` (the
  * Grafana panel), `AnnotationTagsSelect` suggests the existing tags. With no search (the standalone renderer),
  * `TagsInput` takes free text only. The form opens at the cursor, not under the plot.
+ *
+ * With a host in `AnnotationFormHostContext` (the standalone renderer), a press out of the form does not close it,
+ * and nothing closes it while a save is busy.
  * https://github.com/grafana/grafana/blob/main/public/app/plugins/panel/timeseries/plugins/annotations/AnnotationEditor.tsx
  * https://developers.grafana.com/ui/latest/index.html?path=/docs/inputs-tagsinput--docs
  */
@@ -53,6 +57,16 @@ export const AnnotationEditor: React.FC<Props> = ({ draft, timeZone, dismiss }) 
   // The message of a failed save. Core keeps the error of `useAsyncFn` in state, and the form
   // stays open.
   const [saveError, setSaveError] = useState<string | null>(null);
+  const host = useContext(AnnotationFormHostContext);
+  const close = host !== undefined && saving ? ignore : dismiss;
+  // The form as text, and the form of the last save, to know if the user changed it after the save.
+  const form = JSON.stringify([draft.from, draft.to, description, tags]);
+  const savedForm = useRef<string | null>(null);
+  // A save that succeeds after its timeout closes the form only if the user did not change it.
+  useEffect(
+    () => host?.onLateSave(() => (form === savedForm.current ? dismiss() : setSaveError(null))),
+    [host, form, dismiss]
+  );
 
   // Placed as the tooltip, beside the cursor, and flipped at the window edges.
   useLayoutEffect(() => {
@@ -73,16 +87,16 @@ export const AnnotationEditor: React.FC<Props> = ({ draft, timeZone, dismiss }) 
     return () => observer.disconnect();
   }, [draft.position]);
 
-  // A press out of the editor or Escape closes it, as core (`useClickAway`).
+  // A press out of the editor or Escape closes it, as core (`useClickAway`). With a host, only Escape closes it.
   useEffect(() => {
     const onMouseDown = (event: MouseEvent) => {
-      if (event.target instanceof Node && !inEditor(rootRef.current, event.target)) {
-        dismiss();
+      if (host === undefined && event.target instanceof Node && !inEditor(rootRef.current, event.target)) {
+        close();
       }
     };
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key === 'Escape') {
-        dismiss();
+        close();
       }
     };
     document.addEventListener('mousedown', onMouseDown, true);
@@ -91,14 +105,18 @@ export const AnnotationEditor: React.FC<Props> = ({ draft, timeZone, dismiss }) 
       document.removeEventListener('mousedown', onMouseDown, true);
       document.removeEventListener('keydown', onKeyDown);
     };
-  }, [dismiss]);
+  }, [close, host]);
 
   const onSubmit = async (event: React.SubmitEvent<HTMLFormElement>) => {
     event.preventDefault();
+    if (saving) {
+      return;
+    }
     if (description.trim() === '') {
       setInvalid(true);
       return;
     }
+    savedForm.current = form;
     setSaving(true);
     setSaveError(null);
     try {
@@ -121,7 +139,7 @@ export const AnnotationEditor: React.FC<Props> = ({ draft, timeZone, dismiss }) 
               <div>Add annotation</div>
               <div>{formatDraftTime(draft, timeZone)}</div>
             </Stack>
-            <IconButton aria-label="Close" name="times" onClick={dismiss} />
+            <IconButton aria-label="Close" name="times" onClick={close} />
           </Stack>
         </div>
         <form onSubmit={onSubmit}>
@@ -152,7 +170,7 @@ export const AnnotationEditor: React.FC<Props> = ({ draft, timeZone, dismiss }) 
               </div>
             )}
             <Stack justifyContent="flex-end">
-              <Button size="sm" variant="secondary" fill="outline" onClick={dismiss}>
+              <Button size="sm" variant="secondary" fill="outline" onClick={close}>
                 Cancel
               </Button>
               <Button size="sm" type="submit" disabled={saving}>
@@ -165,6 +183,8 @@ export const AnnotationEditor: React.FC<Props> = ({ draft, timeZone, dismiss }) 
     </Portal>
   );
 };
+
+const ignore = () => {};
 
 /**
  * True if `target` is in the editor, or in a menu that an input of the editor controls. The tags menu opens in
