@@ -1,8 +1,9 @@
-import { FieldType, LoadingState, type PanelData, toDataFrame } from '@grafana/data';
+import { type FieldConfigSource, FieldType, LoadingState, type PanelData, toDataFrame } from '@grafana/data';
 import { LegendDisplayMode } from '@grafana/schema';
 import { screen } from '@testing-library/react';
 import { type ChartModule } from 'lib/echarts/charts/types';
 import { relationsChartModule } from 'lib/echarts/relations/chartModule';
+import { writeFieldConfig } from 'lib/grafana/panelChange/fieldConfigWrite';
 import React, { Children, cloneElement, type ReactElement } from 'react';
 import { getComponent, renderWithGrafana } from 'test/panel';
 import { type PanelComponentProps } from './types';
@@ -397,5 +398,33 @@ describe('Panel empty view', () => {
     ).toBeInTheDocument();
     expect(screen.queryByTestId('chart')).not.toBeInTheDocument();
     expect(mockEChart).not.toHaveBeenCalled();
+  });
+});
+
+describe('Panel field config of a panel change handler', () => {
+  const renderPanel = (fieldConfig: FieldConfigSource) => {
+    const onFieldConfigChange = jest.fn();
+    const ui = getComponent([], 'graph', undefined, undefined, { fieldConfig, onFieldConfigChange }, 'relations');
+    const { rerender } = renderWithGrafana(ui);
+    rerender(ui);
+    return onFieldConfigChange;
+  };
+
+  it('applies a field config that a handler changed in place, one time', () => {
+    const fieldConfig: FieldConfigSource = { defaults: {}, overrides: [] };
+    writeFieldConfig(
+      { id: 1, type: 'panel', options: {}, fieldConfig },
+      { defaults: { unit: 'percent' }, overrides: [] }
+    );
+
+    const onFieldConfigChange = renderPanel(fieldConfig);
+
+    expect(onFieldConfigChange).toHaveBeenCalledTimes(1);
+    expect(onFieldConfigChange).toHaveBeenCalledWith(fieldConfig);
+    expect(fieldConfig.defaults.unit).toBe('percent');
+  });
+
+  it('does not apply a field config that no handler changed', () => {
+    expect(renderPanel({ defaults: {}, overrides: [] })).not.toHaveBeenCalled();
   });
 });
