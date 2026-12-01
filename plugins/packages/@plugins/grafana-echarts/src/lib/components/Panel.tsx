@@ -14,11 +14,12 @@ const PanelComponent: React.FC<PanelComponentProps> = (props) => {
   const renderErrorView = useContext(PanelDataErrorViewContext);
 
   // A panel change handler changed the field config in place. Grafana applies it to the data only after this call.
+  // No dependency list: the handler keeps the object identity, so the write is visible only as a new render.
   useEffect(() => {
     if (takeChangedFieldConfig(fieldConfig)) {
       onFieldConfigChange(fieldConfig);
     }
-  }, [fieldConfig, onFieldConfigChange]);
+  });
 
   // Most families draw nothing while a query streams (`drawsWhileStreaming`).
   if (data.state === LoadingState.Streaming && !drawsWhileStreaming(family)) {

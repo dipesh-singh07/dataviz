@@ -402,29 +402,24 @@ describe('Panel empty view', () => {
 });
 
 describe('Panel field config of a panel change handler', () => {
-  const renderPanel = (fieldConfig: FieldConfigSource) => {
-    const onFieldConfigChange = jest.fn();
-    const ui = getComponent([], 'graph', undefined, undefined, { fieldConfig, onFieldConfigChange }, 'relations');
-    const { rerender } = renderWithGrafana(ui);
-    rerender(ui);
-    return onFieldConfigChange;
-  };
+  const fieldConfig: FieldConfigSource = { defaults: {}, overrides: [] };
+  const onFieldConfigChange = jest.fn();
+  const ui = () => getComponent([], 'graph', undefined, undefined, { fieldConfig, onFieldConfigChange }, 'relations');
 
-  it('applies a field config that a handler changed in place, one time', () => {
-    const fieldConfig: FieldConfigSource = { defaults: {}, overrides: [] };
+  it('applies a field config that a handler changed in place after the first render, one time', () => {
+    // Scenes renders the panel before the handler, with the same field config object and callback.
+    const { rerender } = renderWithGrafana(ui());
+    expect(onFieldConfigChange).not.toHaveBeenCalled();
+
     writeFieldConfig(
       { id: 1, type: 'panel', options: {}, fieldConfig },
       { defaults: { unit: 'percent' }, overrides: [] }
     );
-
-    const onFieldConfigChange = renderPanel(fieldConfig);
+    rerender(ui());
+    rerender(ui());
 
     expect(onFieldConfigChange).toHaveBeenCalledTimes(1);
     expect(onFieldConfigChange).toHaveBeenCalledWith(fieldConfig);
     expect(fieldConfig.defaults.unit).toBe('percent');
-  });
-
-  it('does not apply a field config that no handler changed', () => {
-    expect(renderPanel({ defaults: {}, overrides: [] })).not.toHaveBeenCalled();
   });
 });
