@@ -1776,8 +1776,7 @@
           "color": {
             "mode": "palette-classic"
           },
-          "custom": {},
-          "unit": "s"
+          "custom": {}
         },
         "overrides": []
       },
@@ -1825,8 +1824,7 @@
           "color": {
             "mode": "palette-classic"
           },
-          "custom": {},
-          "unit": "s"
+          "custom": {}
         },
         "overrides": []
       },

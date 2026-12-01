@@ -392,7 +392,7 @@ function getXLabelFormatter(model: HistogramModel, bounds: BucketBounds, theme: 
 /**
  * Put the x ticks on the bucket bounds, as core `xSplits`: one tick every `skip` buckets, so the labels are
  * at least `X_TICK_MIN_SPACE` px apart, and there are no more than `MAX_X_TICKS` ticks. Only buckets of one size
- * get this. Else ECharts selects the ticks.
+ * and a log axis get this. Else ECharts selects the ticks.
  * https://echarts.apache.org/en/option.html#xAxis.interval
  */
 function getXTickInterval(
@@ -403,6 +403,14 @@ function getXTickInterval(
   // Core has a tick for each position of an ordinal axis (`incrs: [1]`).
   if (bounds.ordinal) {
     return { interval: 1 };
+  }
+  // Core has a tick on each power of 2 of a log axis. ECharts reads the interval of a log axis as an exponent, and
+  // its default is a power of 10 of exponents. One tick every `skip` powers keeps the space and the tick limit.
+  const logRange = getLogXRange(bounds);
+  if (logRange) {
+    const powers = Math.log2(logRange.max / logRange.min);
+    const powerPx = plotWidth ? plotWidth / powers : X_TICK_MIN_SPACE;
+    return { interval: Math.max(1, Math.ceil(X_TICK_MIN_SPACE / powerPx), Math.ceil(powers / MAX_X_TICKS)) };
   }
   const size = getUniformBucketSize(bounds);
   const { min, max } = getXAxisRange(model, bounds);

@@ -118,9 +118,8 @@ describe('buildHistogramOption', () => {
       isGrafanaLegend: true,
       plotWidth: 400,
     });
-    // The min rounds down and the max rounds up to a power of 2. No `interval`: ECharts puts ticks on the powers.
-    expect(option.xAxis).toMatchObject({ type: 'log', logBase: 2, min: 0.5, max: 16 });
-    expect(option.xAxis).not.toHaveProperty('interval');
+    // The min rounds down and the max rounds up to a power of 2. The interval is an exponent: a tick on each power.
+    expect(option.xAxis).toMatchObject({ type: 'log', logBase: 2, min: 0.5, max: 16, interval: 1 });
     expect(rowsOf(option.series as CustomSeriesOption[])[0]).toEqual([
       [0.75, 1.5, 0, 4, 4],
       [1.5, 3, 0, 2, 2],
