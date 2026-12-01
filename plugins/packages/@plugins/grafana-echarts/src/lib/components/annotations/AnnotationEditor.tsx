@@ -107,11 +107,7 @@ export const AnnotationEditor: React.FC<Props> = ({ draft, timeZone, dismiss }) 
     };
   }, [close, host]);
 
-  const onSubmit = async (event: React.SubmitEvent<HTMLFormElement>) => {
-    event.preventDefault();
-    if (saving) {
-      return;
-    }
+  const onSave = async () => {
     if (description.trim() === '') {
       setInvalid(true);
       return;
@@ -142,7 +138,9 @@ export const AnnotationEditor: React.FC<Props> = ({ draft, timeZone, dismiss }) 
             <IconButton aria-label="Close" name="times" onClick={close} />
           </Stack>
         </div>
-        <form onSubmit={onSubmit}>
+        {/* Save is a click, not a submit: a sandboxed iframe with no `allow-forms` blocks the submit of a form.
+            https://developer.mozilla.org/en-US/docs/Web/HTML/Element/iframe#sandbox */}
+        <form onSubmit={(event) => event.preventDefault()}>
           <div className={styles.content}>
             <Field label="Description" invalid={invalid} error={invalid ? 'Annotation description is required' : ''}>
               <TextArea
@@ -173,7 +171,7 @@ export const AnnotationEditor: React.FC<Props> = ({ draft, timeZone, dismiss }) 
               <Button size="sm" variant="secondary" fill="outline" onClick={close}>
                 Cancel
               </Button>
-              <Button size="sm" type="submit" disabled={saving}>
+              <Button size="sm" disabled={saving} onClick={onSave}>
                 {saving ? 'Saving' : 'Save'}
               </Button>
             </Stack>

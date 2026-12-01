@@ -190,7 +190,7 @@ describe('Add annotation', () => {
     setText('Deploy');
     await clickSave();
     expect(within(form()!).getByRole('button', { name: 'Saving' })).toBeDisabled();
-    fireEvent.submit(form()!.querySelector('form')!);
+    fireEvent.click(within(form()!).getByRole('button', { name: 'Saving' }));
     fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
     fireEvent.keyDown(document, { key: 'Escape' });
     expect(textField().value).toBe('Deploy');
