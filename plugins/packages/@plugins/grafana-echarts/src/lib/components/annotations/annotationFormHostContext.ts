@@ -12,6 +12,12 @@ export interface AnnotationFormHost {
 }
 
 /**
+ * The width of the form with a host. A press out of the form does not close it, so the form must leave a part of
+ * the plot area free for the Ctrl or Cmd click that moves it. The Grafana panel form is 460 px wide.
+ */
+export const HOSTED_FORM_WIDTH_PX = 300;
+
+/**
  * With a host, the annotation editor closes only on Cancel or Escape, and not while a save is busy. The Grafana
  * panel gives no host.
  * https://react.dev/reference/react/createContext

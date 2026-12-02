@@ -119,6 +119,8 @@ describe('Add annotation', () => {
   it.each<[string, string, boolean]>([
     ['with no onAnnotate', 'prometheus-line', false],
     ['on a chart with no time axis', 'smoke-histogram', true],
+    // The Ctrl and Cmd gestures use the time brush of the chart, and the stream chart has none.
+    ['on a streamgraph, which has a time axis but no time brush', 'smoke-streamgraph', true],
   ])('shows no Add annotation UI %s', async (_name, set, withAnnotate) => {
     const { chart } = await draw(set, withAnnotate ? { onAnnotate: jest.fn() } : {});
     await dispatch(chart, 'mousemove', 300, 150);

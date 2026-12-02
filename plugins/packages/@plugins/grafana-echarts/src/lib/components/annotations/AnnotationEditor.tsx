@@ -16,7 +16,7 @@ import { cursorTransform } from 'lib/components/tooltip/placement';
 import { formatDraftTime, toAnnotationEvent } from 'lib/grafana/annotationDraft';
 import React, { useContext, useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
 import { type PlacedAnnotationDraft } from '../hooks/useAnnotationGestures';
-import { AnnotationFormHostContext } from './annotationFormHostContext';
+import { AnnotationFormHostContext, HOSTED_FORM_WIDTH_PX } from './annotationFormHostContext';
 import { AnnotationTagsContext } from './annotationTagsContext';
 import { AnnotationTagsSelect } from './AnnotationTagsSelect';
 
@@ -128,11 +128,17 @@ export const AnnotationEditor: React.FC<Props> = ({ draft, timeZone, dismiss }) 
 
   return (
     <Portal>
-      <div ref={rootRef} className={styles.editor} {...{ [ANNOTATION_EDITOR_ATTR]: '' }}>
+      <div
+        ref={rootRef}
+        className={styles.editor}
+        style={host === undefined ? undefined : { width: HOSTED_FORM_WIDTH_PX }}
+        {...{ [ANNOTATION_EDITOR_ATTR]: '' }}
+      >
         <div className={styles.header}>
           <Stack justifyContent="space-between" alignItems="center">
-            <Stack gap={0} width="100%" justifyContent="space-between" alignItems="center">
-              <div>Add annotation</div>
+            {/* In a narrow form, the time of a range goes below the title. */}
+            <Stack gap={0} columnGap={1} wrap="wrap" width="100%" justifyContent="space-between" alignItems="center">
+              <div style={{ whiteSpace: 'nowrap' }}>Add annotation</div>
               <div>{formatDraftTime(draft, timeZone)}</div>
             </Stack>
             <IconButton aria-label="Close" name="times" onClick={close} />
