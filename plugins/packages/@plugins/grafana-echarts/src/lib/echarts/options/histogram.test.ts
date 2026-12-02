@@ -128,6 +128,28 @@ describe('buildHistogramOption', () => {
     ]);
   });
 
+  it('keeps a linear x axis for buckets of different sizes with a lower bound of 0', () => {
+    // A bucket at 0 has no position on a log axis.
+    const buckets = toDataFrame({
+      fields: [
+        { name: 'xMin', type: FieldType.number, values: [0, 1, 3] },
+        { name: 'xMax', type: FieldType.number, values: [1, 3, 7] },
+        { name: 'count', type: FieldType.number, values: [1, 2, 3] },
+      ],
+    });
+    const option = buildHistogramOption({
+      model: buildHistogramModel([buckets], {}, theme)!,
+      theme,
+      options: { legend } as unknown as PanelOptions,
+      fieldConfig: noOverrides,
+      isGrafanaLegend: true,
+      plotWidth: 400,
+    });
+    expect(option.xAxis).toMatchObject({ type: 'value', min: 0, max: 7 });
+    expect(option.xAxis).not.toHaveProperty('logBase');
+    expect(option.xAxis).not.toHaveProperty('interval');
+  });
+
   describe('the field min and max, as core prepConfig', () => {
     const limited = (config: { min?: number; max?: number }) =>
       toDataFrame({ fields: [{ name: 'A', type: FieldType.number, values: [1, 2, 11, 25], config }] });

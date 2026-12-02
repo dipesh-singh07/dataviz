@@ -72,6 +72,10 @@ Opacity and Hue go from the top to the bottom of the plot, as core `gradientFill
   gap between two values. An offset that is not a finite number is removed. Core gives `NaN` buckets for it.
 - The panel shows an error view for more than 10000 buckets (`MAX_HISTOGRAM_BUCKETS`). Core has no limit.
 - The x axis has 50 ticks or fewer before the plot width is known.
-- Buckets of different sizes with a lower bound of 0 or less stay on a linear x axis. Core uses the log axis.
+- Buckets of different sizes with a lower bound of 0 or less stay on a linear x axis, because a log axis cannot
+  draw them. Core sets the log axis for them.
+- A native histogram (a heatmap-cells frame) with a bucket that starts below 0 does not draw correctly. For such a
+  frame, `getHistogramFields` of `@grafana/data` gives 1000 buckets that go between the two bounds of the first
+  bucket, and no other bucket. The panel draws them as one bar across the plot. Core draws an empty plot.
 - Gradient mode Scheme draws the color at the fill opacity. Core draws a gradient of the color scheme on the
   count axis.
