@@ -57,6 +57,7 @@ describe('cartesianPanelChangeHandler', () => {
       fieldConfig
     );
     expect(options).toEqual({
+      keep: true,
       histogram: true,
       bucketCount: 12,
       bucketSize: 5,
@@ -67,6 +68,18 @@ describe('cartesianPanelChangeHandler', () => {
     });
     expect(target.fieldConfig).toBe(state);
     expect(target.fieldConfig).toEqual(fieldConfig);
+  });
+
+  it('keeps the options that Grafana cached for the cartesian panel on a change back from core Histogram', () => {
+    const target = panel();
+    target.options = { bucketSize: 5, barFillOpacity: 25, lineWidth: 6 };
+    const options = cartesianPanelChangeHandler(
+      target,
+      'histogram',
+      { bucketCount: 12 },
+      { defaults: {}, overrides: [] }
+    );
+    expect(options).toEqual({ bucketSize: 5, barFillOpacity: 25, lineWidth: 6, bucketCount: 12, histogram: true });
   });
 
   it('changes nothing for another panel type', () => {

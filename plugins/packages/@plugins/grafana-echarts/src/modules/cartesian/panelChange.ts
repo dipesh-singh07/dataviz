@@ -4,7 +4,7 @@
 // The mapping is the Time series adapter in lib/grafana/panelChange.
 import { type FieldConfigSource, type PanelModel } from '@grafana/data';
 import { histogramPath } from 'editor/cartesian';
-import { pick } from 'lib/grafana/panelChange/objects';
+import { isObject, pick } from 'lib/grafana/panelChange/objects';
 import { timeseriesAdapter } from 'lib/grafana/panelChange/timeseries';
 
 /**
@@ -12,7 +12,8 @@ import { timeseriesAdapter } from 'lib/grafana/panelChange/timeseries';
  * `panel.fieldConfig`, because the type change clears the custom field config. A change from core Histogram turns
  * on Histogram mode. For each other type, it changes nothing.
  * Scenes `VizPanel.changePluginType` reads no field config back from the handler, but `panel.fieldConfig` is its
- * state object. So the handler changes that object in place, and the next options change applies it.
+ * state object. So the handler changes that object in place. Scenes can draw the first chart
+ * before the handler runs, and then the field config applies only with the next query result (#387).
  * https://github.com/grafana/scenes/blob/main/packages/scenes/src/components/VizPanel/VizPanel.tsx
  */
 export function cartesianPanelChangeHandler(
@@ -26,6 +27,9 @@ export function cartesianPanelChangeHandler(
     // so the handler copies them with no change. Grafana skips an override of a property that is not registered.
     Object.assign(panel.fieldConfig, structuredClone(prevFieldConfig));
     return {
+      // Scenes replaces the options with a result that is not empty. So the result starts from the options that
+      // Grafana cached for this panel type: a change to core Histogram and back keeps the cartesian options.
+      ...(isObject(panel.options) ? panel.options : {}),
       ...pick(prevOptions, ['bucketCount', 'bucketSize', 'bucketOffset', 'combine', 'legend', 'tooltip']),
       [histogramPath]: true,
     };
