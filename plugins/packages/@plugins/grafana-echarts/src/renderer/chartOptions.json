@@ -6207,7 +6207,7 @@
         "description": "How a node name longer than the label width is handled",
         "tier": "default",
         "default": "truncate",
-        "schema": { "enum": ["none", "truncate"] }
+        "schema": { "enum": ["none", "truncate", "break"] }
       },
       {
         "path": "relationsLabelWidth",
@@ -6760,7 +6760,7 @@
         "description": "How a node name longer than the label width is handled",
         "tier": "default",
         "default": "truncate",
-        "schema": { "enum": ["none", "truncate"] }
+        "schema": { "enum": ["none", "truncate", "break"] }
       },
       {
         "path": "relationsLabelWidth",
@@ -7323,7 +7323,7 @@
         "description": "How a node name longer than the label width is handled",
         "tier": "default",
         "default": "truncate",
-        "schema": { "enum": ["none", "truncate"] }
+        "schema": { "enum": ["none", "truncate", "break"] }
       },
       {
         "path": "relationsLabelWidth",
