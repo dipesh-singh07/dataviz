@@ -14,7 +14,7 @@ Grafana DOM legend, and the tooltip so all three agree on the same set.
   render variant). `gauge` is a planned third variant and is **not implemented**
   — see [ECharts data specification](#gauge-not-implemented) below.
 
-Pie and funnel pass every frame to Grafana’s `getFieldDisplayValues`. With one reduced value per numeric field, a query that returns one numeric field in each frame produces one slice per frame.
+Pie and funnel pass every frame to Grafana's `getFieldDisplayValues`. With one reduced value per numeric field, a query that returns one numeric field in each frame produces one slice per frame.
 
 ## Grafana data plane equivalent
 

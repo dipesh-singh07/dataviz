@@ -10,7 +10,7 @@ For example, a frame with string field `host` and numeric fields `load`, `memory
 
 ### Radar
 
-[`radarToEChartsOption`](../src/lib/echarts/converters/radar.ts) creates one indicator per axis and one polygon per visible item. Each indicator’s maximum is the largest observed value among visible items on that axis. When none has a value, ECharts auto-scales it. Each polygon takes its color from the item.
+[`radarToEChartsOption`](../src/lib/echarts/converters/radar.ts) creates one indicator per axis and one polygon per visible item. Each indicator's maximum is the largest observed value among visible items on that axis. When none has a value, ECharts auto-scales it. Each polygon takes its color from the item.
 
 ### Parallel coordinates
 
