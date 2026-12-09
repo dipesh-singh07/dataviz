@@ -1,5 +1,5 @@
 import { type Field } from '@grafana/data';
-import { AxisPlacement, GraphGradientMode, type GraphFieldConfig, StackingMode } from '@grafana/schema';
+import { GraphGradientMode, type GraphFieldConfig, StackingMode } from '@grafana/schema';
 import { CARTESIAN_BAR_BORDER_WIDTH_DEFAULT, CARTESIAN_BAR_FILL_OPACITY_DEFAULT } from 'editor/cartesian';
 import { type PanelOptions } from 'types';
 
@@ -72,22 +72,14 @@ export function getHistogramStackingGroups(
 }
 
 /**
- * The scale part of the stacking key, as core `buildScaleKey`: unit, min and max, soft max, axis placement, axis label and field type.
- * Histogram does not apply soft min or scale distribution to the count axis.
- * https://github.com/grafana/grafana/blob/main/packages/grafana-ui/src/components/uPlot/internal.ts
+ * The scale part of the stacking key: unit, min and max, and field type. All series share one count axis, so
+ * per-series axis settings (soft min and max, placement, label and scale distribution) cannot make two scales and
+ * must not split the stack.
  */
 function buildScaleKey(field: Field): string {
   const { config, type } = field;
-  const custom = customOf(field);
   const na = 'na';
-  return [
-    config.unit ?? '__fixed',
-    `${config.min ?? na}-${config.max ?? na}`,
-    custom.axisSoftMax ?? na,
-    custom.axisPlacement ?? AxisPlacement.Auto,
-    custom.axisLabel || na,
-    type,
-  ].join('/');
+  return [config.unit ?? '__fixed', `${config.min ?? na}-${config.max ?? na}`, type].join('/');
 }
 
 /** `field.config.custom`, which `@grafana/data` types as `any`. */
