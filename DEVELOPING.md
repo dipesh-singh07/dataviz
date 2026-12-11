@@ -244,8 +244,9 @@ Iterate on CI logic locally, and push only to confirm what needs GitHub itself (
 matrix/reusable-workflow fan-out, token scope). Run from the repo root:
 
 ```bash
+pnpm --dir plugins install
 node --test --test-concurrency=1 '.github/tests/*.test.ts'     # run (one file at a time, so output order is stable)
-plugins/node_modules/.bin/tsc -p .github/tests   # type-check (after `pnpm install` in plugins/)
+plugins/node_modules/.bin/tsc -p .github/tests   # type-check
 ```
 
 TypeScript run directly by Node 24, which strips the types, so: erasable syntax only (no `enum`,
